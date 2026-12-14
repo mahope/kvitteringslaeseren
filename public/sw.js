@@ -24,6 +24,6 @@ self.addEventListener('fetch', (event) => {
   const path = event.request.mode === 'navigate' && url.pathname === '/' ? '/index.html' : url.pathname;
   if (!assetPaths.has(path)) return;
   event.respondWith(caches.open(cacheName).then(async (cache) =>
-    (await cache.match(path)) ?? fetch(event.request),
+    (await cache.match(path)) ?? Response.error(),
   ));
 });

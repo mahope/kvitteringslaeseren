@@ -67,6 +67,7 @@ export function Tool() {
       genkendelse.current = genkendelse.current.then(async () => {
         if (!aktiv) return;
         try {
+          await offlineKlar;
           const worker = await motor.current;
           if (!aktiv || !worker) return;
           setStatus('genkender');
