@@ -1,62 +1,55 @@
-# Ship by Mornings værktøjsskabelon
+# Kvitteringslæseren
 
-Udgangspunktet for alle klasse A-værktøjer: Vite, React 19, TypeScript strict og Tailwind v4, bygget til en statisk side på Cloudflare Pages. Orchestratoren kopierer skabelonen til nattens repo, skriver `shipbymorning.json` og giver den til builderne.
+Kvitteringer til CSV direkte i browseren. Tag et billede af en kvittering med mobilen, eller vælg et billede fra computeren. Tekstgenkendelse (tesseract.js) kører lokalt og udfylder dato, butik, totalbeløb og moms. Du retter felterne, samler månedens kvitteringer i en liste og henter den som CSV, der kan åbnes i Excel og bogføringsprogrammer.
 
-## Hvad builderne må ændre
+Billedet forlader aldrig enheden. Der er ingen upload, ingen konti, ingen cookies og ingen analytics.
 
-- `src/tool/**`: selve værktøjet. Eksporten `Tool` skal blive, og `useLang()` fra `src/shipbymorning/Frame` giver UI-sproget.
-- `tests/e2e/**` (undtagen `tests/e2e/skabelon.spec.ts`) og `tests/unit/**`, `src/**/*.test.ts`: egne tests.
-- Nye afhængigheder kun efter lockfil-gatens regler (over 90 dage gammel, over 10.000 downloads om ugen, kendt licens, ingen install-scripts).
+Bygget af Ship by Morning, en AI-fabrik. Se også [README.en.md](README.en.md).
 
-Alt andet er rammen og må ikke ændres: `src/shipbymorning/**`, `.github/**`, `tests/visuel/**` (med baselines), `playwright.visuel.config.ts`, `scripts/visuel.sh`, `shipbymorning.json`, `public/_headers`, `index.html`, `src/main.tsx`, `tests/e2e/skabelon.spec.ts`, `vite.config.ts`, `.npmrc`, `pnpm-workspace.yaml`, `LICENSE` og `tests/acceptance/**` (hash-låst efter F2). Gates (`static`, `lockfile`, `e2e`) dumper, hvis rammen mangler eller er svækket. e2e-gaten tjekker selv i den viste side, at rammen er synlig, uanset projektets egne tests.
+## Funktioner
 
-## Rammen
+- Vælg billede (flere ad gangen, behandles i kø) eller tag billede med kameraet, med straks-forhåndsvisning.
+- Tekstgenkendelse med dansk sprogdata og fremdriftsvisning. Motoren hentes ved sideindlæsning, og derefter virker den uden netværk.
+- Dansk tolkning: beløb som `1.234,50`, datoer som `14.12.2026` og `14-12-26`, og moms. Står momsen ikke på bonnen, foreslås 20 % af totalen (svarer til 25 % moms af beløbet ekskl. moms) og markeres `foreslået`.
+- Alle felter kan rettes før gemning.
+- Listen gemmes i `localStorage` (nøgle `kvitteringslaeseren`) og overlever genindlæsning. Billeder gemmes aldrig.
+- Månedsfilter med sum af beløb og moms, slet én eller ryd listen (med bekræftelse), og foldbar rå tekst ved hver kvittering.
+- CSV med semikolon, UTF-8 med BOM og kolonnerne `dato;butik;beløb;moms`. Filnavn `kvitteringer.csv`, eller `kvitteringer-ÅÅÅÅ-MM.csv` med månedsfilter.
+- Installérbar som app, med offline-cache.
 
-- **Header** med Ship by Morning og AI-mærket "Bygget af AI" (`data-shipbymorning-ai`).
-- **Skifteseddel** nederst (`data-shipbymorning-footer`): "Bygget af Ship by Morning, en AI-fabrik.", nattens dato, link til koden og til byggerapporten.
-- **Privatliv** (`data-shipbymorning-privacy`): ingen cookies, ingen analytics, ingen persondata. Alt bliver i browseren.
-- **Misbrugsknap** (`data-shipbymorning-report`): et `mailto:`-link til misbrugsadressen med værktøjets navn og side i emnet. Intet sendes fra siden selv.
-- **AI-genereret indhold**: pak output, der er lavet af en model, ind i `<AiGenerated>` fra `src/shipbymorning/Frame`, og sæt `aiIndhold: true`.
-- **Sprog**: dansk og engelsk efter `sprog` i `shipbymorning.json`. Sprogskiftet gemmes ikke (ingen lagring).
+Værktøjet gemmer kun de udtrukne felter. Gem selv billedet af kvitteringen, hvis du skal opfylde bogføringslovens krav om bilag.
 
-## Sikkerhed
-
-- CSP i `public/_headers` (Cloudflare Pages) og som `<meta>` i det byggede `index.html`: `default-src 'self'`, ingen inline scripts, `connect-src 'self'`, `object-src 'none'`, `base-uri 'none'`, `form-action 'none'`, `frame-ancestors 'none'` og `require-trusted-types-for 'script'`. Vite inliner aldrig scripts eller assets (`assetsInlineLimit: 0`).
-- `.npmrc` og `pnpm-workspace.yaml` er genereret af `gates/src/npmrc.mjs`: install-scripts slået fra, versioner skal være mindst 7 døgn gamle, låst registry og ingen tillidsfald.
-- Kun systemfonte, så der ikke følger fontlicenser med.
-
-## Visuel regression
-
-`tests/visuel/ramme.spec.ts` sammenligner header med AI-mærket, skifteseddelen med privatliv foldet ud og misbrugsknappens fokus med låste baselines i `tests/visuel/baselines/`: desktop og mobil, lys og mørk (12 billeder). Testene kører kun i Playwrights officielle image, pinnet på digest, med `scripts/visuel.sh` lokalt og jobbet `skabelon-visuel` i fabrikkens CI. Så laves baselines og tjek med samme browser og fonte, og tolerancen kan være 0 pixels (ét ændret tegn i skifteseddelen fanges). Ændres rammen bevidst: `scripts/visuel.sh --update` og commit de nye billeder. Testen bygger rammen med en fast config (`vite.visuel.config.ts` og `tests/visuel/shipbymorning.visuel.json`) i stedet for nattens `shipbymorning.json`, så baselines ikke afhænger af nattens dato, sprog eller slug; klasse B har egne skifteseddel-baselines i `skabelon-b/tests/visuel/baselines/` (anden privatlivstekst), som overlayet lægger oven på. De opdateres ved en bevidst rammeændring: saml klasse B med `skabelon-b/scripts/saml.sh <tom-mappe>`, kør `pnpm install` og `scripts/visuel.sh --update` dér, og kopiér `skifteseddel-*.png` tilbage til `skabelon-b/tests/visuel/baselines/`. CI-jobbet `skabelon-b` kører dem og fejler ellers. Gatens e2e og `pnpm e2e` springer mappen over.
-
-## Signeret udgivelse
-
-`.github/workflows/release.yml` kører, når F7 tagger `v0.1.0`. Det bygger `dist` igen fra repoet og laver GitHub Artifact Attestations (Sigstore): build-provenance for `dist.tar` og hver fil i `dist/`, og en attestation af CycloneDX-SBOM'en fra `pnpm sbom --lockfile-only`. Buildet er deterministisk med samme lockfil og Node-version (to builds på samme maskine gav ens sha256 for alle filer 30/11), så en fil fra det live værktøj kan tjekkes med `gh attestation verify index.html -R <ejer>/<repo>`. Alle actions er pinnet på commit-SHA. Workflowet har to jobs: `build` kører `pnpm build` med kun `contents: read`, og `attest` har `id-token: write`, men kører ingen projektkode; det får checksummer og SBOM som job-output og signerer dem med `actions/attest` (red team R7), så builderens kode aldrig kan hente et OIDC-token. `src/shipbymorning/release.test.ts` holder workflowet stramt.
-
-## Design
-
-Farverne er dug om morgenen (lys baggrund), nattehimmel (tekst og mørk tilstand) og natriumlampe (AI-mærket). Lampen bruges kun som fyld bag mørk tekst. Tokens står i `tokens.json` i W3C DTCG-formatet (Design Tokens Format Module 2025.10): farver i OKLCH for lys og mørk, skriftlisten og de farvepar, der skal have mindst 4,5:1 i kontrast. `src/index.css` bruger dem som CSS-variabler og følger `prefers-color-scheme`. `src/shipbymorning/tokens.test.ts` fejler, hvis CSS'en og tokens ikke er ens, eller hvis et par falder under 4,5:1. Ændrer du en farve, så ret den begge steder. Skifteseddelen har en perforeret overkant, som en afrevet seddel fra nattevagten.
-
-## Kommandoer
+## Brug
 
 ```sh
 pnpm install --frozen-lockfile
-pnpm dev          # udviklingsserver (uden meta-CSP, fordi Vite bruger inline scripts i dev)
+pnpm dev          # udviklingsserver
 pnpm build        # typecheck og build til dist/
 pnpm test         # Vitest
-pnpm e2e          # Playwright lokalt mod vite preview
-node ../gates/bin/sbm-gate.mjs all --dir .   # alle gates
+pnpm e2e          # Playwright
 ```
 
-## shipbymorning.json
+Kræver Node 24 eller nyere og pnpm. Ved `dev` og `build` kopierer `scripts/ocr-assets.mjs` worker, motor og dansk sprogdata fra `node_modules` til `public/ocr/` (git-ignoreret), så der ikke ligger binære filer i repoet.
 
-| Felt | Indhold |
+## Opbygning
+
+| Sti | Indhold |
 |---|---|
-| `slug` | underdomæne og repo-navn |
-| `titel`, `beskrivelse` | overskrift og én linje under den |
-| `sprog` | `["da"]`, `["en"]` eller begge; første er standard |
-| `nat` | nattens dato, `ÅÅÅÅ-MM-DD` |
-| `repoUrl`, `rapportUrl` | https-links til koden og byggerapporten |
-| `misbrugEmail` | adressen, misbrugsknappen skriver til |
-| `aiIndhold` | om værktøjet viser AI-genereret indhold |
-| `routes` | sider, gates tager skærmbilleder af og kører axe på |
+| `src/tool/parse.ts` | `parseBeloeb`, `parseDato`, `foreslaaMoms`, `tolkKvittering` (beløb i hele øre) |
+| `src/tool/csv.ts` | `tilCsv` med citering og beskyttelse mod CSV-injektion |
+| `src/tool/liste.ts` | månedsfilter og summer |
+| `src/tool/lager.ts` | lagring i `localStorage` |
+| `src/tool/ocr.ts` | tesseract.js-worker med lokale stier og Trusted Types-politik |
+| `src/tool/Tool.tsx` | brugerfladen |
+| `src/shipbymorning/` | rammen (header, skifteseddel, privatliv), må ikke ændres |
+| `SPEC.md` | kontrakten acceptancetestene i `tests/acceptance/` tester mod |
+
+## Kendte begrænsninger
+
+- OCR af kvitteringer er ikke perfekt. Tjek altid felterne, før du gemmer.
+- Rammens indholdspolitik (CSP) skal tillade `'wasm-unsafe-eval'` i `script-src`, ellers kan WebAssembly-motoren ikke starte i produktion. Se `SHIPBYMORNING.md`.
+- Ingen integration med bogføringsprogrammer og ingen varelinjer.
+
+## Licens
+
+Apache-2.0, se `LICENSE`. tesseract.js og tesseract.js-core er Apache-2.0. Sprogdata fra `@tesseract.js-data/dan` er Apache-2.0 (pakken angiver MIT).
