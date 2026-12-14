@@ -1,24 +1,23 @@
-// Build-scriptet indsætter TesseractCore og den komprimerede WASM før dette script.
-async function udpak(stroem) {
-  const udpakket = stroem.pipeThrough(new DecompressionStream('gzip'));
+// Build-scriptet indsætter TesseractCore før dette script.
+async function udpak(bytes) {
+  const udpakket = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
   return new Uint8Array(await new Response(udpakket).arrayBuffer());
 }
 
-async function aabnKerne() {
-  const komprimeretWasm = Uint8Array.from(atob(wasmGzip), (tegn) => tegn.charCodeAt(0));
-  const wasmBinary = await udpak(new Blob([komprimeretWasm]).stream());
-  return TesseractCore({
+const motor = (async () => {
+  const svar = await fetch('/ocr/ocr-data.bin');
+  if (!svar.ok) throw new Error('OCR-data kunne ikke indlæses');
+  const data = await svar.arrayBuffer();
+  const wasmStart = 4;
+  const sprogStart = wasmStart + new DataView(data).getUint32(0, true);
+  const [wasmBinary, sprogdata] = await Promise.all([
+    udpak(new Uint8Array(data, wasmStart, sprogStart - wasmStart)),
+    udpak(new Uint8Array(data, sprogStart)),
+  ]);
+  const kerne = await TesseractCore({
     wasmBinary,
     TesseractProgress: (progress) => self.postMessage({ progress }),
   });
-}
-const motor = (async () => {
-  const [kerne, svar] = await Promise.all([
-    aabnKerne(),
-    fetch('/ocr/dan.traineddata.gz'),
-  ]);
-  if (!svar.ok || !svar.body) throw new Error('Danske sprogdata kunne ikke indlæses');
-  const sprogdata = await udpak(svar.body);
   kerne.FS.writeFile('/dan.traineddata', sprogdata);
   const api = new kerne.TessBaseAPI();
   if (api.Init('/', 'dan', 1) !== 0) throw new Error('Tesseract kunne ikke starte');

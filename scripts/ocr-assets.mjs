@@ -1,4 +1,4 @@
-import { copyFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { gzipSync } from 'node:zlib';
@@ -7,18 +7,22 @@ const require = createRequire(import.meta.url);
 const core = require.resolve('tesseract.js-core/tesseract-core-lstm.js');
 const wasm = require.resolve('tesseract.js-core/tesseract-core-lstm.wasm');
 const dan = dirname(require.resolve('@tesseract.js-data/dan'));
-const [kerne, wasmBytes, bootstrap] = await Promise.all([
+const [kerne, wasmBytes, bootstrap, sprogdata] = await Promise.all([
   readFile(core, 'utf8'),
   readFile(wasm),
   readFile('src/tool/worker/bootstrap.js', 'utf8'),
+  readFile(join(dan, '4.0.0_best_int/dan.traineddata.gz')),
 ]);
 
-// Den komprimerede WASM følger workeren, så opstarten ikke kræver en ekstra hentning.
-const komprimeretWasm = gzipSync(wasmBytes, { level: 9 }).toString('base64');
+// Saml de to gzip-strømme, så workeren kan hente dem i én lokal forespørgsel.
+const komprimeretWasm = gzipSync(wasmBytes, { level: 9 });
+const header = Buffer.alloc(4);
+header.writeUInt32LE(komprimeretWasm.length);
+const motordata = Buffer.concat([header, komprimeretWasm, sprogdata]);
 const target = process.argv.includes('--dist') ? 'dist/ocr' : 'public/ocr';
 await rm(target, { recursive: true, force: true });
 await mkdir(target, { recursive: true });
 await Promise.all([
-  writeFile(join(target, 'ocr-worker.js'), `const wasmGzip = ${JSON.stringify(komprimeretWasm)};\n${kerne}\n${bootstrap}`),
-  copyFile(join(dan, '4.0.0_best_int/dan.traineddata.gz'), join(target, 'dan.traineddata.gz')),
+  writeFile(join(target, 'ocr-worker.js'), `${kerne}\n${bootstrap}`),
+  writeFile(join(target, 'ocr-data.bin'), motordata),
 ]);
