@@ -1,4 +1,7 @@
-// Build-scriptet indsætter TesseractCore og motorindstillingerne før dette script.
+// Build-scriptet indsætter TesseractCore før dette script.
+const OEM_LSTM = 1; // Tesseracts OEM_LSTM_ONLY.
+const PSM_SPARSE = '11'; // Tesseracts PSM_SPARSE_TEXT.
+
 async function udpak(bytes) {
   const udpakket = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
   return new Uint8Array(await new Response(udpakket).arrayBuffer());

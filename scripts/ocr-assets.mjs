@@ -4,10 +4,8 @@ import { dirname, join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 
 const require = createRequire(import.meta.url);
-const tesseract = createRequire(require.resolve('tesseract.js/package.json'));
-const { OEM, PSM } = require('tesseract.js');
-const core = tesseract.resolve('tesseract.js-core/tesseract-core-lstm.js');
-const wasm = tesseract.resolve('tesseract.js-core/tesseract-core-lstm.wasm');
+const core = require.resolve('tesseract.js-core/tesseract-core-lstm.js');
+const wasm = require.resolve('tesseract.js-core/tesseract-core-lstm.wasm');
 const dan = dirname(require.resolve('@tesseract.js-data/dan'));
 const [kerne, wasmBytes, bootstrap, sprogdata] = await Promise.all([
   readFile(core, 'utf8'),
@@ -25,7 +23,6 @@ const target = process.argv.includes('--dist') ? 'dist/ocr' : 'public/ocr';
 await rm(target, { recursive: true, force: true });
 await mkdir(target, { recursive: true });
 await Promise.all([
-  writeFile(join(target, 'ocr-worker.js'),
-    `${kerne}\nconst OEM_LSTM = ${OEM.LSTM_ONLY};\nconst PSM_SPARSE = ${JSON.stringify(PSM.SPARSE_TEXT)};\n${bootstrap}`),
+  writeFile(join(target, 'ocr-worker.js'), `${kerne}\n${bootstrap}`),
   writeFile(join(target, 'ocr-data.bin'), motordata),
 ]);
