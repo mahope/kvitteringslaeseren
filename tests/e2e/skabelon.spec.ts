@@ -1,5 +1,6 @@
 // Checks the fixed frame. Kept in every tool; the night's own tests go in tests/acceptance/.
 import { expect, test } from '@playwright/test';
+import { felt, lavBillede, ocrStatus, vaelgBillede } from '../acceptance/hjaelp';
 
 test('rammen har AI-mærke, skifteseddel, privatliv og misbrugsknap', async ({ page }) => {
   await page.goto('/');
@@ -37,6 +38,11 @@ test('sprogskift skifter rammen til engelsk', async ({ page }) => {
 
 test('eksempelværktøjet tæller ord', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('textbox', { name: 'Din tekst' }).fill('Det er nat. Fabrikken bygger.');
-  await expect(page.getByText('Ord', { exact: true }).locator('..')).toContainText('5');
+  const billede = await lavBillede(page, ['NETTO', '05.12.2026', 'TOTAL 94,90']);
+  await vaelgBillede(page, billede);
+  await expect(ocrStatus(page)).toHaveAttribute('data-state', 'faerdig', { timeout: 20_000 });
+  await expect(felt(page, 'Butik')).toHaveValue(/^NETTO$/i);
+  await expect(felt(page, 'Dato')).toHaveValue('2026-12-05');
+  await expect(felt(page, 'Beløb')).toHaveValue('94,90');
+  await expect(felt(page, 'Moms')).toHaveValue('18,98');
 });

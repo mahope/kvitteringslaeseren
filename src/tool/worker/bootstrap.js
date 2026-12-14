@@ -1,4 +1,4 @@
-// Build-scriptet indsætter TesseractCore før dette script.
+// Build-scriptet indsætter TesseractCore og motorindstillingerne før dette script.
 async function udpak(bytes) {
   const udpakket = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
   return new Uint8Array(await new Response(udpakket).arrayBuffer());
@@ -20,8 +20,8 @@ const motor = (async () => {
   });
   kerne.FS.writeFile('/dan.traineddata', sprogdata);
   const api = new kerne.TessBaseAPI();
-  if (api.Init('/', 'dan', 1) !== 0) throw new Error('Tesseract kunne ikke starte');
-  api.SetVariable('tessedit_pageseg_mode', '11'); // PSM_SPARSE_TEXT
+  if (api.Init('/', 'dan', OEM_LSTM) !== 0) throw new Error('Tesseract kunne ikke starte');
+  api.SetVariable('tessedit_pageseg_mode', PSM_SPARSE);
   return { kerne, api };
 })();
 
