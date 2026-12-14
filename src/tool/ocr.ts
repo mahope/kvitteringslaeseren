@@ -1,5 +1,3 @@
-import { createWorker, OEM, PSM, type LoggerMessage } from 'tesseract.js';
-
 interface ScriptUrlPolicyFactory {
   createPolicy(name: string, rules: { createScriptURL: (value: string) => string }): unknown;
 }
@@ -9,28 +7,68 @@ trustedTypes?.createPolicy('default', {
   createScriptURL(value) {
     const url = new URL(value, location.origin);
     if (url.origin !== location.origin || url.username || url.password
-        || !(url.pathname.startsWith('/ocr/') || url.pathname === '/sw.js')) {
+        || url.search || url.hash
+        || (url.pathname !== '/ocr/ocr-worker.js' && url.pathname !== '/sw.js')) {
       throw new TypeError('Ugyldig script-URL');
     }
     return url.href;
   },
 });
 
-export async function aabnMotor(logger: (event: LoggerMessage) => void) {
-  let afvisOpstart: (reason: unknown) => void = () => {};
-  const opstartsfejl = new Promise<never>((_, reject) => { afvisOpstart = reject; });
-  const opstart = createWorker('dan', OEM.LSTM_ONLY, {
-    workerPath: '/ocr/bootstrap.js',
-    corePath: '/ocr/tesseract-core-lstm.wasm.js',
-    langPath: '/ocr',
-    workerBlobURL: false,
-    cacheMethod: 'none',
-    logger,
-    errorHandler: afvisOpstart,
-  });
-  const worker = await Promise.race([opstart, opstartsfejl]);
-  await worker.setParameters({ tessedit_pageseg_mode: PSM.SPARSE_TEXT });
-  return worker;
+interface MotorSvar {
+  klar?: true;
+  fejl?: true;
+  progress?: number;
+  tekst?: string;
+}
+
+export async function aabnMotor(visFremdrift: (progress: number) => void) {
+  const worker = new Worker('/ocr/ocr-worker.js');
+
+  function ventPaaSvar<T>(laesSvar: (svar: MotorSvar) => T | undefined): Promise<T> {
+    return new Promise((resolve, reject) => {
+      function rydOp() {
+        worker.removeEventListener('message', modtag);
+        worker.removeEventListener('error', afvis);
+        worker.removeEventListener('messageerror', afvis);
+      }
+      function afvis() {
+        rydOp();
+        reject(new Error('Tekstgenkendelse mislykkedes'));
+      }
+      function modtag({ data }: MessageEvent<MotorSvar>) {
+        if (data.fejl) {
+          afvis();
+          return;
+        }
+        if (data.progress !== undefined) visFremdrift(data.progress);
+        const resultat = laesSvar(data);
+        if (resultat === undefined) return;
+        rydOp();
+        resolve(resultat);
+      }
+
+      worker.addEventListener('message', modtag);
+      worker.addEventListener('error', afvis);
+      worker.addEventListener('messageerror', afvis);
+    });
+  }
+
+  try {
+    await ventPaaSvar(({ klar }) => klar);
+  } catch (error) {
+    worker.terminate();
+    throw error;
+  }
+
+  return {
+    async recognize(file: File) {
+      const svar = ventPaaSvar(({ tekst }) => tekst);
+      worker.postMessage(file);
+      return svar;
+    },
+    terminate() { worker.terminate(); },
+  };
 }
 
 export function laesBillede(file: File): Promise<string> {

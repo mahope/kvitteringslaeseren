@@ -18,7 +18,11 @@ test('rammen har AI-mærke, skifteseddel, privatliv og misbrugsknap', async ({ p
 
 test('sætter ingen cookies og bruger ingen lagring ved indlæsning', async ({ page, context }) => {
   await page.goto('/');
-  await page.getByRole('textbox', { name: 'Din tekst' }).fill('Hej med dig');
+  expect(await context.cookies()).toEqual([]);
+  expect(await page.evaluate(() => localStorage.length + sessionStorage.length)).toBe(0);
+
+  await page.getByRole('button', { name: 'Indtast manuelt' }).click();
+  await page.getByRole('textbox', { name: 'Butik' }).fill('Bager Hansen');
   expect(await context.cookies()).toEqual([]);
   expect(await page.evaluate(() => localStorage.length + sessionStorage.length)).toBe(0);
 });

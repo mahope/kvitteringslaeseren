@@ -1,6 +1,6 @@
 # Kvitteringslæseren
 
-Kvitteringer til CSV direkte i browseren. Tag et billede af en kvittering med mobilen, eller vælg et billede fra computeren. Tekstgenkendelse (tesseract.js) kører lokalt og udfylder dato, butik, totalbeløb og moms. Du retter felterne, samler månedens kvitteringer i en liste og henter den som CSV, der kan åbnes i Excel og bogføringsprogrammer.
+Kvitteringer til CSV direkte i browseren. Tag et billede af en kvittering med mobilen, eller vælg et billede fra computeren. Tekstgenkendelse (Tesseract) kører lokalt og udfylder dato, butik, totalbeløb og moms. Du retter felterne, samler månedens kvitteringer i en liste og henter den som CSV, der kan åbnes i Excel og bogføringsprogrammer.
 
 Billedet forlader aldrig enheden. Der er ingen upload, ingen konti, ingen cookies og ingen analytics.
 
@@ -39,7 +39,7 @@ Kræver Node 24 eller nyere og pnpm. Ved `dev` og `build` kopierer `scripts/ocr-
 | `src/tool/csv.ts` | `tilCsv` med citering og beskyttelse mod CSV-injektion |
 | `src/tool/liste.ts` | månedsfilter og summer |
 | `src/tool/lager.ts` | lagring i `localStorage` |
-| `src/tool/ocr.ts` | tesseract.js-worker med lokale stier og Trusted Types-politik |
+| `src/tool/ocr.ts` | Lokal OCR-worker med Trusted Types-politik |
 | `src/tool/Tool.tsx` | brugerfladen |
 | `src/shipbymorning/` | rammen (header, skifteseddel, privatliv), må ikke ændres |
 | `SPEC.md` | kontrakten acceptancetestene i `tests/acceptance/` tester mod |
@@ -47,9 +47,9 @@ Kræver Node 24 eller nyere og pnpm. Ved `dev` og `build` kopierer `scripts/ocr-
 ## Kendte begrænsninger
 
 - OCR af kvitteringer er ikke perfekt. Tjek altid felterne, før du gemmer.
-- Rammens indholdspolitik (CSP) skal tillade `'wasm-unsafe-eval'` i `script-src`, ellers kan WebAssembly-motoren ikke starte i produktion. Se `SHIPBYMORNING.md`.
+- Workerens CSP skal tillade `'wasm-unsafe-eval'` i `script-src`, ellers kan WebAssembly-motoren ikke starte i produktion. Se `SHIPBYMORNING.md`.
 - Ingen integration med bogføringsprogrammer og ingen varelinjer.
 
 ## Licens
 
-Apache-2.0, se `LICENSE`. tesseract.js og tesseract.js-core er Apache-2.0. Sprogdata fra `@tesseract.js-data/dan` er Apache-2.0 (pakken angiver MIT).
+Apache-2.0, se `LICENSE`. tesseract.js-core er Apache-2.0. Sprogdata fra `@tesseract.js-data/dan` er Apache-2.0 (pakken angiver MIT).

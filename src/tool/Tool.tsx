@@ -43,8 +43,8 @@ export function Tool() {
 
   useEffect(() => {
     let aktiv = true;
-    const job = aabnMotor(({ status: fase, progress }) => {
-      if (aktiv && fase === 'recognizing text') setFremdrift(Math.round(progress * 100));
+    const job = aabnMotor((progress) => {
+      if (aktiv) setFremdrift(progress);
     });
     motor.current = job;
     void Promise.all([job, offlineKlar]).then(
@@ -70,7 +70,7 @@ export function Tool() {
           const worker = await motor.current;
           if (!aktiv || !worker) return;
           setStatus('genkender');
-          const { data: { text } } = await worker.recognize(billede);
+          const text = await worker.recognize(billede);
           if (!aktiv) return;
           const t = tolkKvittering(text);
           setForm({

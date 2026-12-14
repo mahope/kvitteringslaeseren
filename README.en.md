@@ -1,6 +1,6 @@
 # Kvitteringslæseren (Receipt Reader)
 
-Receipts to CSV, right in the browser. Take a photo of a receipt with your phone, or pick an image on your computer. OCR (tesseract.js) runs locally and fills in date, store, total and VAT. You correct the fields, collect the month's receipts in a list and download it as CSV that opens in Excel and accounting software.
+Receipts to CSV, right in the browser. Take a photo of a receipt with your phone, or pick an image on your computer. OCR (Tesseract) runs locally and fills in date, store, total and VAT. You correct the fields, collect the month's receipts in a list and download it as CSV that opens in Excel and accounting software.
 
 The image never leaves your device. No upload, no accounts, no cookies, no analytics.
 
@@ -39,7 +39,7 @@ Requires Node 24 or newer and pnpm. On `dev` and `build`, `scripts/ocr-assets.mj
 | `src/tool/csv.ts` | `tilCsv` with quoting and CSV-injection protection |
 | `src/tool/liste.ts` | month filter and sums |
 | `src/tool/lager.ts` | `localStorage` persistence |
-| `src/tool/ocr.ts` | tesseract.js worker with local paths and a Trusted Types policy |
+| `src/tool/ocr.ts` | Local OCR worker with a Trusted Types policy |
 | `src/tool/Tool.tsx` | the UI |
 | `src/shipbymorning/` | the frame (header, footer, privacy); do not change |
 | `SPEC.md` | the contract the acceptance tests in `tests/acceptance/` check |
@@ -47,9 +47,9 @@ Requires Node 24 or newer and pnpm. On `dev` and `build`, `scripts/ocr-assets.mj
 ## Known limitations
 
 - OCR on receipts is imperfect. Always check the fields before saving.
-- The frame's Content Security Policy must allow `'wasm-unsafe-eval'` in `script-src`, or the WebAssembly engine cannot start in production. See `SHIPBYMORNING.md`.
+- The OCR worker's Content Security Policy must allow `'wasm-unsafe-eval'` in `script-src`, or the WebAssembly engine cannot start in production. See `SHIPBYMORNING.md`.
 - No accounting-software integration and no line items.
 
 ## License
 
-Apache-2.0, see `LICENSE`. tesseract.js and tesseract.js-core are Apache-2.0. Language data from `@tesseract.js-data/dan` is Apache-2.0 (the package declares MIT).
+Apache-2.0, see `LICENSE`. tesseract.js-core are Apache-2.0. Language data from `@tesseract.js-data/dan` is Apache-2.0 (the package declares MIT).
