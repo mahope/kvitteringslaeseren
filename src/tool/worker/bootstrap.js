@@ -1,16 +1,17 @@
+import { decompress } from 'brotli/decompress';
+
 // Build-scriptet indsætter TesseractCore før dette script.
 const OEM_LSTM = 1; // Tesseracts OEM_LSTM_ONLY.
 const PSM_SPARSE = '11'; // Tesseracts PSM_SPARSE_TEXT.
 
 const motor = (async () => {
   const svar = await fetch('/ocr/ocr-data.bin', { credentials: 'omit', redirect: 'error' });
-  if (!svar.ok || !svar.body) throw new Error('OCR-data kunne ikke indlæses');
-  const udpakket = svar.body.pipeThrough(new DecompressionStream('gzip'));
-  const data = await new Response(udpakket).arrayBuffer();
+  if (!svar.ok) throw new Error('OCR-data kunne ikke indlæses');
+  const data = decompress(new Uint8Array(await svar.arrayBuffer()));
   const wasmStart = 4;
-  const wasmLaengde = new DataView(data).getUint32(0, true);
-  const wasmBinary = new Uint8Array(data, wasmStart, wasmLaengde);
-  const sprogdata = new Uint8Array(data, wasmStart + wasmLaengde);
+  const wasmLaengde = new DataView(data.buffer, data.byteOffset, data.byteLength).getUint32(0, true);
+  const wasmBinary = data.subarray(wasmStart, wasmStart + wasmLaengde);
+  const sprogdata = data.subarray(wasmStart + wasmLaengde);
   const kerne = await TesseractCore({
     wasmBinary,
     TesseractProgress: (progress) => self.postMessage({ progress }),
