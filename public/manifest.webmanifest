@@ -1,0 +1,14 @@
+{
+  "id": "/",
+  "name": "Kvitteringslæseren",
+  "short_name": "Kvitteringer",
+  "lang": "da",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#14213d",
+  "background_color": "#eef1f5",
+  "icons": [
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

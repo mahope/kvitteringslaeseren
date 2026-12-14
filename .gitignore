@@ -3,3 +3,5 @@ dist/
 .shipbymorning/
 test-results/
 playwright-report/
+
+/public/ocr/
