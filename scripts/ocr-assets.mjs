@@ -2,7 +2,7 @@ import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { brotliCompressSync, gunzipSync } from 'node:zlib';
-import { build } from 'vite';
+import { build, minify } from 'vite';
 
 const require = createRequire(import.meta.url);
 const core = require.resolve('tesseract.js-core/tesseract-core-lstm.js');
@@ -56,10 +56,15 @@ function afvisKerneDownload() {
   throw new Error('OCR-kernen må kun bruge de indlæste data');
 }
 `;
+const { code: workerKode, legalComments } = await minify(
+  'ocr-worker.js',
+  `${afgraensning}${lokalKerne}\n${bootstrap.code}`,
+  { compress: true, mangle: true, legalComments: 'eof' },
+);
 const target = process.argv.includes('--dist') ? 'dist/ocr' : 'public/ocr';
 await rm(target, { recursive: true, force: true });
 await mkdir(target, { recursive: true });
 await Promise.all([
-  writeFile(join(target, 'ocr-worker.js'), `${afgraensning}${lokalKerne}\n${bootstrap.code}`),
+  writeFile(join(target, 'ocr-worker.js'), [workerKode, ...legalComments].join('\n')),
   writeFile(join(target, 'ocr-data.bin'), motordata),
 ]);
