@@ -2,21 +2,15 @@
 const OEM_LSTM = 1; // Tesseracts OEM_LSTM_ONLY.
 const PSM_SPARSE = '11'; // Tesseracts PSM_SPARSE_TEXT.
 
-async function udpak(bytes) {
-  const udpakket = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
-  return new Uint8Array(await new Response(udpakket).arrayBuffer());
-}
-
 const motor = (async () => {
-  const svar = await fetch('/ocr/ocr-data.bin');
-  if (!svar.ok) throw new Error('OCR-data kunne ikke indlæses');
-  const data = await svar.arrayBuffer();
+  const svar = await fetch('/ocr/ocr-data.bin', { credentials: 'omit', redirect: 'error' });
+  if (!svar.ok || !svar.body) throw new Error('OCR-data kunne ikke indlæses');
+  const udpakket = svar.body.pipeThrough(new DecompressionStream('gzip'));
+  const data = await new Response(udpakket).arrayBuffer();
   const wasmStart = 4;
-  const sprogStart = wasmStart + new DataView(data).getUint32(0, true);
-  const [wasmBinary, sprogdata] = await Promise.all([
-    udpak(new Uint8Array(data, wasmStart, sprogStart - wasmStart)),
-    udpak(new Uint8Array(data, sprogStart)),
-  ]);
+  const wasmLaengde = new DataView(data).getUint32(0, true);
+  const wasmBinary = new Uint8Array(data, wasmStart, wasmLaengde);
+  const sprogdata = new Uint8Array(data, wasmStart + wasmLaengde);
   const kerne = await TesseractCore({
     wasmBinary,
     TesseractProgress: (progress) => self.postMessage({ progress }),

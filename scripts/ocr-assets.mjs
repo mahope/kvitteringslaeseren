@@ -1,7 +1,7 @@
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
-import { gzipSync } from 'node:zlib';
+import { gunzipSync, gzipSync } from 'node:zlib';
 
 const require = createRequire(import.meta.url);
 const core = require.resolve('tesseract.js-core/tesseract-core-lstm.js');
@@ -14,11 +14,10 @@ const [kerne, wasmBytes, bootstrap, sprogdata] = await Promise.all([
   readFile(join(dan, '4.0.0_best_int/dan.traineddata.gz')),
 ]);
 
-// Saml de to gzip-strømme, så workeren kan hente dem i én lokal forespørgsel.
-const komprimeretWasm = gzipSync(wasmBytes, { level: 9 });
+// Saml motor og sprogmodel i én gzip-strøm, der kan udpakkes under hentningen.
 const header = Buffer.alloc(4);
-header.writeUInt32LE(komprimeretWasm.length);
-const motordata = Buffer.concat([header, komprimeretWasm, sprogdata]);
+header.writeUInt32LE(wasmBytes.length);
+const motordata = gzipSync(Buffer.concat([header, wasmBytes, gunzipSync(sprogdata)]), { level: 9 });
 
 // Workeren leverer allerede wasmBinary og sprogdata i hukommelsen.
 // Fjern kernens egne netværksveje, så en manglende buffer giver en fejl.
