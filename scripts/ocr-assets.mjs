@@ -22,10 +22,28 @@ const [kerne, wasmBytes, worker, sprogdata] = await Promise.all([
   readFile(join(dan, '4.0.0_best_int/dan.traineddata.gz')),
 ]);
 
+// Behold LSTM-modellen og tegnsættet, men udelad den store ordliste.
+// Kvitteringer indeholder mange butiksnavne, koder og beløb uden for ordlisten.
+function udenOrdliste(traineddata) {
+  const ordliste = 19; // TESSDATA_LSTM_SYSTEM_DAWG
+  const offset = (indeks) => 4 + indeks * 8;
+  const start = Number(traineddata.readBigInt64LE(offset(ordliste)));
+  if (start === -1) return traineddata;
+
+  const slut = Number(traineddata.readBigInt64LE(offset(ordliste + 1)));
+  const data = Buffer.concat([traineddata.subarray(0, start), traineddata.subarray(slut)]);
+  data.writeBigInt64LE(-1n, offset(ordliste));
+  for (let indeks = ordliste + 1; indeks < data.readUInt32LE(0); indeks++) {
+    const position = traineddata.readBigInt64LE(offset(indeks));
+    if (position !== -1n) data.writeBigInt64LE(position - BigInt(slut - start), offset(indeks));
+  }
+  return data;
+}
+
 // Saml motor og sprogmodel i én komprimeret fil, som workeren henter ved start.
 const header = Buffer.alloc(4);
 header.writeUInt32LE(wasmBytes.length);
-const motordata = brotliCompressSync(Buffer.concat([header, wasmBytes, gunzipSync(sprogdata)]));
+const motordata = brotliCompressSync(Buffer.concat([header, wasmBytes, udenOrdliste(gunzipSync(sprogdata))]));
 const [{ output: [bootstrap] }] = worker;
 
 // Workeren leverer allerede wasmBinary og sprogdata i hukommelsen.
