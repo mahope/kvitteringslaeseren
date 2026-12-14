@@ -1,7 +1,7 @@
 {
   "slug": "kvitteringslaeseren",
   "titel": "Kvitteringslæseren, kvitteringer til CSV direkte i browseren",
-  "beskrivelse": "Tag et billede af en kvittering med mobilen, eller vælg et billede fra computeren, og få dato, butik, totalbeløb og moms læst direkte i browseren med tekstgenkendelse, uden at billedet forlader enhede",
+  "beskrivelse": "Tag et billede af en kvittering med mobilen, eller vælg et billede fra computeren, og få dato, butik, totalbeløb og moms læst direkte i browseren. Billedet forlader aldrig din enhed.",
   "sprog": [
     "da",
     "en"
