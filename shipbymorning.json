@@ -1,0 +1,17 @@
+{
+  "slug": "kvitteringslaeseren",
+  "titel": "Kvitteringslæseren, kvitteringer til CSV direkte i browseren",
+  "beskrivelse": "Tag et billede af en kvittering med mobilen, eller vælg et billede fra computeren, og få dato, butik, totalbeløb og moms læst direkte i browseren med tekstgenkendelse, uden at billedet forlader enhede",
+  "sprog": [
+    "da",
+    "en"
+  ],
+  "nat": "2026-12-14",
+  "repoUrl": "https://github.com/mahope/kvitteringslaeseren",
+  "rapportUrl": "https://shipbymorning.com/arkiv/nat-2026-12-14-kvitteringb",
+  "misbrugEmail": "misbrug@shipbymorning.app",
+  "aiIndhold": false,
+  "routes": [
+    "/"
+  ]
+}
