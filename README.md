@@ -15,7 +15,6 @@ Bygget af Ship by Morning, en AI-fabrik. Se også [README.en.md](README.en.md).
 - Listen gemmes i `localStorage` (nøgle `kvitteringslaeseren`) og overlever genindlæsning. Billeder gemmes aldrig.
 - Månedsfilter med sum af beløb og moms, slet én eller ryd listen (med bekræftelse), og foldbar rå tekst ved hver kvittering.
 - CSV med semikolon, UTF-8 med BOM og kolonnerne `dato;butik;beløb;moms`. Filnavn `kvitteringer.csv`, eller `kvitteringer-ÅÅÅÅ-MM.csv` med månedsfilter.
-- Installérbar som app, med offline-cache.
 
 Værktøjet gemmer kun de udtrukne felter. Gem selv billedet af kvitteringen, hvis du skal opfylde bogføringslovens krav om bilag.
 

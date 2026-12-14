@@ -15,7 +15,6 @@ Built by Ship by Morning, an AI factory. See also [README.md](README.md) (Danish
 - The list is stored in `localStorage` (key `kvitteringslaeseren`) and survives a reload. Images are never stored.
 - Month filter with totals for amount and VAT, delete one or clear the list (with confirmation), and the raw recognised text can be expanded per receipt.
 - CSV with semicolons, UTF-8 with BOM and the columns `dato;butik;beløb;moms` (date, store, amount, VAT). File name `kvitteringer.csv`, or `kvitteringer-YYYY-MM.csv` when a month is filtered.
-- Installable as an app, with an offline cache.
 
 The tool only stores the extracted fields. Keep the receipt image yourself if you need it as an accounting record.
 

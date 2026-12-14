@@ -8,7 +8,7 @@ trustedTypes?.createPolicy('default', {
     const url = new URL(value, location.origin);
     if (url.origin !== location.origin || url.username || url.password
         || url.search || url.hash
-        || (url.pathname !== '/ocr/ocr-worker.js' && url.pathname !== '/sw.js')) {
+        || url.pathname !== '/ocr/ocr-worker.js') {
       throw new TypeError('Ugyldig script-URL');
     }
     return url.href;

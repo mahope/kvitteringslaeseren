@@ -5,7 +5,6 @@ import { flags } from './flags';
 import { laesListe, skrivListe, type Kvittering } from './lager';
 import { filtrerMaaned, maaneder, summer } from './liste';
 import { aabnMotor, laesBillede } from './ocr';
-import { offlineKlar } from './offline';
 import { foreslaaMoms, parseBeloeb, tolkKvittering } from './parse';
 import { tekst } from './tekst';
 
@@ -47,7 +46,7 @@ export function Tool() {
       if (aktiv) setFremdrift(progress);
     });
     motor.current = job;
-    void Promise.all([job, offlineKlar]).then(
+    void job.then(
       () => { if (aktiv) setStatus((forrige) => forrige === 'indlaeser' ? 'klar' : forrige); },
       () => { if (aktiv) setStatus('fejl'); },
     );
@@ -67,7 +66,6 @@ export function Tool() {
       genkendelse.current = genkendelse.current.then(async () => {
         if (!aktiv) return;
         try {
-          await offlineKlar;
           const worker = await motor.current;
           if (!aktiv || !worker) return;
           setStatus('genkender');

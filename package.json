@@ -10,7 +10,7 @@
   },
   "scripts": {
     "dev": "node scripts/ocr-assets.mjs && vite",
-    "build": "tsc --noEmit -p tsconfig.json && vite build && node scripts/ocr-assets.mjs --dist && node scripts/offline-assets.mjs",
+    "build": "tsc --noEmit -p tsconfig.json && vite build && node scripts/ocr-assets.mjs --dist",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
