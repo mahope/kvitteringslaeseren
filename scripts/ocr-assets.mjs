@@ -56,15 +56,26 @@ function afvisKerneDownload() {
   throw new Error('OCR-kernen må kun bruge de indlæste data');
 }
 `;
-const { code: workerKode, legalComments } = await minify(
-  'ocr-worker.js',
-  `${afgraensning}${lokalKerne}\n${bootstrap.code}`,
-  { compress: true, mangle: true, legalComments: 'eof' },
-);
+async function minificerWorker(kode) {
+  try {
+    const { code, errors } = await minify(
+      'ocr-worker.js',
+      kode,
+      { compress: true, mangle: true, codegen: { legalComments: 'eof' } },
+    );
+    if (errors.length) throw new Error(errors.map(({ message }) => message).join('\n'));
+    if (!code?.trim()) throw new Error('Minificeringen returnerede ingen kode');
+    return code;
+  } catch (cause) {
+    throw new Error('Kunne ikke minificere OCR-workeren', { cause });
+  }
+}
+
+const workerKode = await minificerWorker(`${afgraensning}${lokalKerne}\n${bootstrap.code}`);
 const target = process.argv.includes('--dist') ? 'dist/ocr' : 'public/ocr';
 await rm(target, { recursive: true, force: true });
 await mkdir(target, { recursive: true });
 await Promise.all([
-  writeFile(join(target, 'ocr-worker.js'), [workerKode, ...legalComments].join('\n')),
+  writeFile(join(target, 'ocr-worker.js'), workerKode),
   writeFile(join(target, 'ocr-data.bin'), motordata),
 ]);
